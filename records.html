@@ -85,6 +85,52 @@
         .proc-chip { display: inline-flex; align-items: center; gap: .25rem; font-size: 11px; font-weight: 800; padding: .125rem .5rem; border-radius: .375rem; background: #e0e7ff; color: #3730a3; }
         html.dark .proc-chip { background: #1e1b4b; color: #c7d2fe; }
 
+        /* ===== Procedure colours (fixed per procedure; the label is always shown too) =====
+           --pc-dot is the solid colour used for dots, bars and timeline accents. */
+        .proc-chip::before { content: ''; width: 7px; height: 7px; border-radius: 9999px; background: var(--pc-dot, #6366f1); flex-shrink: 0; }
+        .pc-exo   { --pc-dot: #ef4444; background: #fee2e2 !important; color: #b91c1c !important; }
+        .pc-inst  { --pc-dot: #eab308; background: #fef9c3 !important; color: #854d0e !important; }
+        .pc-obt   { --pc-dot: #f97316; background: #ffedd5 !important; color: #c2410c !important; }
+        .pc-fill  { --pc-dot: #22c55e; background: #dcfce7 !important; color: #15803d !important; }
+        .pc-sp    { --pc-dot: #ec4899; background: #fce7f3 !important; color: #be185d !important; }
+        .pc-impl  { --pc-dot: #8b5cf6; background: #ede9fe !important; color: #6d28d9 !important; }
+        .pc-cb    { --pc-dot: #14b8a6; background: #ccfbf1 !important; color: #0f766e !important; }
+        .pc-ortho { --pc-dot: #0ea5e9; background: #e0f2fe !important; color: #0369a1 !important; }
+        .pc-rx    { --pc-dot: #64748b; background: #f1f5f9 !important; color: #334155 !important; }
+        .pc-other { --pc-dot: #6366f1; background: #e0e7ff !important; color: #4338ca !important; }
+        html.dark .pc-exo   { background: #450a0a !important; color: #fca5a5 !important; }
+        html.dark .pc-inst  { background: #422006 !important; color: #fde047 !important; }
+        html.dark .pc-obt   { background: #431407 !important; color: #fdba74 !important; }
+        html.dark .pc-fill  { background: #052e16 !important; color: #86efac !important; }
+        html.dark .pc-sp    { background: #500724 !important; color: #f9a8d4 !important; }
+        html.dark .pc-impl  { background: #2e1065 !important; color: #c4b5fd !important; }
+        html.dark .pc-cb    { background: #042f2e !important; color: #5eead4 !important; }
+        html.dark .pc-ortho { background: #082f49 !important; color: #7dd3fc !important; }
+        html.dark .pc-rx    { background: #334155 !important; color: #e2e8f0 !important; }
+        html.dark .pc-other { background: #1e1b4b !important; color: #a5b4fc !important; }
+        .tl-accent { border-left: 4px solid var(--pc-dot, #cbd5e1) !important; }
+        .proc-bar { height: 10px; border-radius: 0 4px 4px 0; background: var(--pc-dot); min-width: 4px; }
+
+        /* ===== Endo file colours (ProTaper handle colours) =====
+           Shown as small tags: plain white (S2) / black (F4) text would vanish on a white / dark page. */
+        .file-tag { display: inline-block; font-weight: 900; font-size: .85em; line-height: 1.25; padding: 0 .35em; border-radius: .3rem; border: 1px solid transparent; white-space: nowrap; }
+        .file-S1 { background: #7c3aed; color: #fff; }
+        .file-S2 { background: #fff; color: #0f172a; border-color: #94a3b8; }
+        .file-F1 { background: #facc15; color: #422006; }
+        .file-F2 { background: #dc2626; color: #fff; }
+        .file-F3 { background: #2563eb; color: #fff; }
+        .file-F4 { background: #0f172a; color: #fff; border-color: #64748b; }
+        .file-F5 { background: #facc15; color: #422006; box-shadow: inset 0 0 0 2px #a16207; }
+        /* the File dropdown in the canal-details form takes the chosen file's colour */
+        html select.file-S1, html select.file-S2, html select.file-F1, html select.file-F2, html select.file-F3, html select.file-F4, html select.file-F5, html.dark select.file-S1, html.dark select.file-S2, html.dark select.file-F1, html.dark select.file-F2, html.dark select.file-F3, html.dark select.file-F4, html.dark select.file-F5 { font-weight: 900 !important; }
+        html select.file-S1, html.dark select.file-S1 { background-color: #7c3aed !important; color: #fff !important; }
+        html select.file-S2, html.dark select.file-S2 { background-color: #fff !important; color: #0f172a !important; border-color: #94a3b8 !important; }
+        html select.file-F1, html select.file-F5, html.dark select.file-F1, html.dark select.file-F5 { background-color: #facc15 !important; color: #422006 !important; }
+        html select.file-F2, html.dark select.file-F2 { background-color: #dc2626 !important; color: #fff !important; }
+        html select.file-F3, html.dark select.file-F3 { background-color: #2563eb !important; color: #fff !important; }
+        html select.file-F4, html.dark select.file-F4 { background-color: #0f172a !important; color: #fff !important; border-color: #64748b !important; }
+        option { background: #fff; color: #0f172a; }
+
         /* Case-history timeline */
         .timeline { position: relative; }
         .timeline::before { content: ''; position: absolute; left: 1.45rem; top: .75rem; bottom: .75rem; width: 2px; background: #e2e8f0; border-radius: 2px; }
@@ -281,6 +327,13 @@
                 </div>
                 <div id="visits-summary" class="grid grid-cols-3 gap-2"></div>
                 <div id="visits-procedures" class="flex flex-wrap gap-1.5"></div>
+                <div id="proc-mix-card" class="hidden bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                    <div class="flex justify-between items-baseline mb-3">
+                        <p class="text-sm font-black text-slate-800">Procedures <span class="text-slate-400 font-bold">· last 30 days</span></p>
+                        <p id="proc-mix-total" class="text-xs font-bold text-slate-400"></p>
+                    </div>
+                    <div id="proc-mix" class="space-y-2"></div>
+                </div>
                 <div id="visits-by-date-list" class="space-y-3"></div>
             </div>
 
@@ -365,6 +418,10 @@
                         </div>
                     </div>
                     <div id="detail-stats" class="grid grid-cols-3 gap-2 mt-4"></div>
+                    <div id="detail-treatments" class="hidden mt-3">
+                        <p class="text-[11px] font-black text-slate-400 uppercase tracking-wide mb-1.5">Treatments</p>
+                        <div id="detail-treatments-list" class="flex flex-wrap gap-1.5"></div>
+                    </div>
 
                     <!-- Debt: one running amount per patient (also fed by the Debt box in case entries) -->
                     <div id="debt-panel" class="mt-3 rounded-xl border-2 border-rose-200 bg-rose-50 p-3">
@@ -967,9 +1024,32 @@
         function avatarHtml(p, sizeClasses) {
             return `<span class="avatar ${avatarClass(p.id || p.name)} ${sizeClasses || 'w-9 h-9 text-xs'}" aria-hidden="true">${initialsOf(p.name)}</span>`;
         }
+        // Procedure → colour class. Fixed mapping so a procedure is always the same colour.
+        const PROC_CLASS = {
+            'Exo': 'pc-exo', 'Instrumentation': 'pc-inst', 'Obturation': 'pc-obt', 'Filling': 'pc-fill',
+            'S+P': 'pc-sp', 'Implants': 'pc-impl', 'Crown & Bridge': 'pc-cb', 'Orthodontics': 'pc-ortho', 'Rx': 'pc-rx'
+        };
+        const PROC_DOT = {
+            'pc-exo': '#ef4444', 'pc-inst': '#eab308', 'pc-obt': '#f97316', 'pc-fill': '#22c55e', 'pc-sp': '#ec4899',
+            'pc-impl': '#8b5cf6', 'pc-cb': '#14b8a6', 'pc-ortho': '#0ea5e9', 'pc-rx': '#64748b', 'pc-other': '#6366f1'
+        };
+        const procClass = (name) => PROC_CLASS[name] || 'pc-other';
+        const procDot = (name) => PROC_DOT[procClass(name)];
+        function procChip(name, extra) {
+            return `<span class="proc-chip ${procClass(name)} ${extra || ''}">${escapeHtml(name)}</span>`;
+        }
+        window.procChip = procChip;
+        window.procDot = procDot;
+
+        // Wraps endo file sizes (S1, S2, F1–F5) in coloured tags. Input must already be HTML-escaped.
+        function colorizeFiles(escapedHtml) {
+            return String(escapedHtml).replace(/\b(S[12]|F[1-5])\b/g, '<span class="file-tag file-$1">$1</span>');
+        }
+        window.colorizeFiles = colorizeFiles;
+
         function procChips(entries) {
             const procs = [...new Set(entries.flatMap(e => window.entryProcs(e)))];
-            return procs.map(pr => `<span class="proc-chip">${escapeHtml(pr)}</span>`).join(' ');
+            return procs.map(pr => procChip(pr)).join(' ');
         }
         function lastVisitIso(p) {
             return (p.caseHistory || []).reduce((max, e) => (e.date && e.date > max ? e.date : max), '');
@@ -1050,7 +1130,7 @@
                 }
                 list.sort((a, b) => (a.patient.name || '').localeCompare(b.patient.name || ''));
                 el.innerHTML = list.map(({ patient: p, entries }) => `
-                    <button onclick="window.openPatientDetail('${p.id}')" class="lift w-full text-left bg-slate-50 hover:border-clinic border border-slate-200 rounded-xl px-3 py-2 flex items-center gap-3">
+                    <button onclick="window.openPatientDetail('${p.id}')" class="lift tl-accent w-full text-left bg-slate-50 hover:border-clinic border border-slate-200 rounded-xl px-3 py-2 flex items-center gap-3" style="--pc-dot:${(() => { const f = entries.flatMap(e => window.entryProcs(e))[0]; return f ? procDot(f) : '#cbd5e1'; })()}">
                         ${avatarHtml(p)}
                         <span class="min-w-0 flex-grow">
                             <span class="block font-bold text-slate-800 text-sm truncate">${escapeHtml(p.name)}</span>
@@ -1327,6 +1407,13 @@
                 stat(totalPaid.toLocaleString(), 'Total paid', 'text-green-600') +
                 stat(last ? shortDate(last).replace(/ \d{4}$/, '') : '—', 'Last visit');
 
+            const treatCounts = {};
+            history.forEach(e => window.entryProcs(e).forEach(pr => { treatCounts[pr] = (treatCounts[pr] || 0) + 1; }));
+            const treatEntries = Object.entries(treatCounts).sort((a, b) => b[1] - a[1]);
+            document.getElementById('detail-treatments').classList.toggle('hidden', !treatEntries.length);
+            document.getElementById('detail-treatments-list').innerHTML = treatEntries
+                .map(([name, n]) => procChip(name, 'text-xs py-1 px-2.5').replace('</span>', ` <span class="opacity-70">×${n}</span></span>`)).join('');
+
             const pinBtn = document.getElementById('detail-pin-btn');
             if (window.isPinned(p.id)) {
                 pinBtn.classList.add('bg-clinic-light', 'text-clinic');
@@ -1364,16 +1451,16 @@
                 return `
                 <div class="flex gap-3">
                 <div class="tl-date text-center">
-                    <div class="w-12 rounded-xl bg-white border-2 border-blue-200 shadow-sm py-1">
+                    <div class="w-12 rounded-xl bg-white border-2 shadow-sm py-1" style="border-color:${window.entryProcs(entry).length ? procDot(window.entryProcs(entry)[0]) : '#bfdbfe'}">
                         <p class="text-lg font-black text-slate-800 leading-none">${valid ? d.getDate() : '?'}</p>
                         <p class="text-[10px] font-black text-clinic uppercase">${valid ? d.toLocaleDateString('en-GB', { month: 'short' }) : ''}</p>
                     </div>
                     <p class="text-[10px] font-bold text-slate-400 mt-0.5">${valid ? d.getFullYear() : escapeHtml(entry.date || '')}</p>
                 </div>
-                <div class="flex-grow min-w-0 flex gap-3 border border-slate-200 rounded-xl p-4 bg-slate-50">
+                <div class="tl-accent flex-grow min-w-0 flex gap-3 border border-slate-200 rounded-xl p-4 bg-slate-50" style="--pc-dot:${window.entryProcs(entry).length ? procDot(window.entryProcs(entry)[0]) : '#cbd5e1'}">
                     <div class="flex-grow min-w-0">
-                        ${window.entryProcs(entry).length || (entry.teeth && entry.teeth.length) ? `<div class="flex flex-wrap items-center gap-1.5 mb-1.5">${window.entryProcs(entry).map(pr => `<span class="proc-chip">${escapeHtml(pr)}</span>`).join('')}${entry.teeth && entry.teeth.length ? `<span class="text-xs font-bold text-slate-500"><i class="fa-solid fa-tooth text-[10px]"></i> ${entry.teeth.map(t => escapeHtml(t)).join(', ')}</span>` : ''}</div>` : ''}
-                        <p class="text-slate-700 text-sm whitespace-pre-wrap break-words">${escapeHtml(entry.notes || '')}</p>
+                        ${window.entryProcs(entry).length || (entry.teeth && entry.teeth.length) ? `<div class="flex flex-wrap items-center gap-1.5 mb-1.5">${window.entryProcs(entry).map(pr => procChip(pr)).join('')}${entry.teeth && entry.teeth.length ? `<span class="text-xs font-bold text-slate-500"><i class="fa-solid fa-tooth text-[10px]"></i> ${entry.teeth.map(t => escapeHtml(t)).join(', ')}</span>` : ''}</div>` : ''}
+                        <p class="text-slate-700 text-sm whitespace-pre-wrap break-words leading-relaxed">${colorizeFiles(escapeHtml(entry.notes || ''))}</p>
                         <div class="flex gap-2 mt-3">
                             <span class="bg-green-100 text-green-700 font-black text-xs px-2.5 py-1 rounded-lg"><i class="fa-solid fa-check"></i> Paid ${Number(entry.paid || 0).toLocaleString()}</span>
                             ${Number(entry.debt) > 0 ? `<span class="bg-rose-100 text-rose-700 font-black text-xs px-2.5 py-1 rounded-lg"><i class="fa-solid fa-hand-holding-dollar"></i> Debt ${Number(entry.debt).toLocaleString()}</span>` : ''}
@@ -1602,11 +1689,13 @@
                 const card = list.querySelector(`[data-canal-tooth="${toothId}"]`);
                 if (card) list.appendChild(card);
             });
+            paintAllFileSelects();
         };
 
         // Switches a canal's File control from the dropdown to a free-text box when "Custom..."
         // is picked, so any file size/name can be typed in, not just the listed ones.
         window.handleFileDropdownChange = function(select) {
+            paintFileSelect(select);
             if (select.value !== '__custom__') return;
             const wrapper = select.parentElement;
             const customInput = wrapper.querySelector('[data-field="file-custom"]');
@@ -1668,6 +1757,7 @@
                     }
                 });
             });
+            paintAllFileSelects();
         }
 
         // ===== Multiple procedures per entry =====
@@ -1726,7 +1816,23 @@
 
         // Runs whenever the Procedure dropdown changes — shows/hides and populates whichever
         // section is relevant (canal details for Endo phases, materials for Filling).
+        function paintProcedureSelects() {
+            document.querySelectorAll('#new-entry-procedure, #extra-procedures select').forEach(sel => {
+                sel.style.borderLeft = sel.value ? `8px solid ${procDot(sel.value)}` : '';
+            });
+        }
+
+        function paintFileSelect(sel) {
+            sel.classList.remove('file-S1', 'file-S2', 'file-F1', 'file-F2', 'file-F3', 'file-F4', 'file-F5');
+            if (/^(S[12]|F[1-5])$/.test(sel.value)) sel.classList.add('file-' + sel.value);
+        }
+        function paintAllFileSelects() {
+            document.querySelectorAll('#canal-details-list select[data-field="file"]').forEach(paintFileSelect);
+        }
+        window.paintAllFileSelects = paintAllFileSelects;
+
         window.onProcedureChange = function() {
+            paintProcedureSelects();
             window.renderCanalDetails();
             window.renderFillingMaterialsFields();
         };
@@ -2000,6 +2106,7 @@
             document.getElementById('new-entry-remaining').value = existingEntry && existingEntry.remaining ? existingEntry.remaining : '';
             document.getElementById('new-entry-debt').value = existingEntry && existingEntry.debt ? existingEntry.debt : '';
             setFormProcedures(existingEntry ? window.entryProcs(existingEntry) : []);
+            paintProcedureSelects();
             document.getElementById('filling-materials-section').classList.add('hidden');
             setSelectedTeethVisual(existingEntry ? existingEntry.teeth : []);
             document.getElementById('canal-details-list').innerHTML = '';
@@ -2436,6 +2543,31 @@
         };
         window.clearPatientDebt = function() { return writeDebt(0, ''); };
 
+        // Horizontal bars: how often each procedure was done in the 30 days up to the chosen day.
+        // Each bar is labelled with its name and count, so colour is never the only cue.
+        function renderProcedureMix(endIso) {
+            const end = new Date(endIso + 'T00:00:00');
+            const start = new Date(end); start.setDate(end.getDate() - 29);
+            const startIso = toLocalIso(start);
+            const counts = {};
+            window.allPatients.forEach(p => (p.caseHistory || []).forEach(e => {
+                if (e.date && e.date >= startIso && e.date <= endIso) window.entryProcs(e).forEach(pr => { counts[pr] = (counts[pr] || 0) + 1; });
+            }));
+            const rows = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+            const card = document.getElementById('proc-mix-card');
+            card.classList.toggle('hidden', !rows.length);
+            if (!rows.length) return;
+            const max = rows[0][1];
+            const total = rows.reduce((sum, [, n]) => sum + n, 0);
+            document.getElementById('proc-mix-total').textContent = `${total} procedure${total === 1 ? '' : 's'}`;
+            document.getElementById('proc-mix').innerHTML = rows.map(([name, n]) => `
+                <div class="grid items-center gap-2" style="grid-template-columns: 8.5rem 1fr 2rem" title="${escapeHtml(name)}: ${n}">
+                    <span class="truncate">${procChip(name)}</span>
+                    <span class="block bg-slate-100 rounded-r h-2.5"><span class="proc-bar block" style="width:${Math.max(3, Math.round(n / max * 100))}%; --pc-dot:${procDot(name)}"></span></span>
+                    <span class="text-xs font-black text-slate-600 text-right">${n}</span>
+                </div>`).join('');
+        }
+
         window.openPatientFromVisits = function(patientId) {
             window.openPatientDetail(patientId);
             window.returnToVisitsDate = window.visitsDate; // set after openPatientDetail
@@ -2487,7 +2619,8 @@
             }));
             document.getElementById('visits-procedures').innerHTML = Object.entries(procCounts)
                 .sort((a, b) => b[1] - a[1])
-                .map(([name, n]) => `<span class="proc-chip text-xs py-1 px-2.5">${escapeHtml(name)} <span class="opacity-70">×${n}</span></span>`).join('');
+                .map(([name, n]) => `<span class="proc-chip ${procClass(name)} text-xs py-1 px-2.5">${escapeHtml(name)} <span class="opacity-70">×${n}</span></span>`).join('');
+            renderProcedureMix(iso);
 
             // "Remaining" is just payment due for work in progress, so it isn't summarised here.
             // The day's collected total is doctor-only.
@@ -2524,10 +2657,10 @@
                         ${entries.map(e => `
                             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
                                 <div class="flex flex-wrap items-center gap-1.5">
-                                    ${window.entryProcs(e).map(pr => `<span class="proc-chip">${escapeHtml(pr)}</span>`).join(' ')}
+                                    ${window.entryProcs(e).map(pr => procChip(pr)).join(' ')}
                                     ${e.teeth && e.teeth.length ? `<span class="text-xs font-bold text-slate-500">Teeth: ${e.teeth.map(t => escapeHtml(t)).join(', ')}</span>` : ''}
                                 </div>
-                                ${e.notes ? `<p class="text-slate-700 text-sm whitespace-pre-wrap mt-1.5">${escapeHtml(e.notes)}</p>` : (!window.entryProcs(e).length ? '<p class="text-slate-400 text-sm mt-1">No notes</p>' : '')}
+                                ${e.notes ? `<p class="text-slate-700 text-sm whitespace-pre-wrap mt-1.5 leading-relaxed">${colorizeFiles(escapeHtml(e.notes))}</p>` : (!window.entryProcs(e).length ? '<p class="text-slate-400 text-sm mt-1">No notes</p>' : '')}
                                 <div class="flex gap-2 mt-2">
                                     <span class="bg-green-100 text-green-700 font-black text-xs px-2.5 py-1 rounded-lg">Paid ${formatAmount(e.paid)}</span>
                                     ${Number(e.remaining) > 0 ? `<span class="bg-red-100 text-red-600 font-black text-xs px-2.5 py-1 rounded-lg">Remaining ${formatAmount(e.remaining)}</span>` : ''}
@@ -2573,7 +2706,7 @@
                         </label>
                         <button onclick="window.openPatientDetail('${r.patient.id}')" class="text-left flex-grow min-w-0">
                             <p class="font-black text-slate-800 text-sm truncate">${escapeHtml(r.patient.name)}</p>
-                            <p class="text-[11px] text-slate-500 font-bold">${r.patient.patientId ? 'ID: ' + escapeHtml(r.patient.patientId) : ''} · ${escapeHtml(endoProcOf(window.entryProcs(r.entry)))} on ${r.entry.date}</p>
+                            <p class="text-[11px] text-slate-500 font-bold">${r.patient.patientId ? 'ID: ' + escapeHtml(r.patient.patientId) : ''} · ${procChip(endoProcOf(window.entryProcs(r.entry)))} on ${r.entry.date}</p>
                         </button>
                         <button onclick="window.sendEndoReminder('${r.patient.id}')" class="bg-green-500 hover:bg-green-600 text-white font-bold px-3 py-2 rounded-lg text-sm flex-shrink-0" title="Send WhatsApp reminder"><i class="fa-brands fa-whatsapp"></i></button>
                     </div>
