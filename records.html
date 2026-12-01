@@ -2920,23 +2920,129 @@
         // Builds a clean, old-index-card-style history sheet for a patient and opens it
         // as its own page — fast to scan, and printable if a paper copy is ever needed.
 
+        // ===== Patient Summary (printable history sheet) =====
+        // Opens as its own page in a new tab. Colour-coded with the same procedure colours as the
+        // app, a teeth chart of everything treated, and money totals. Colours are kept when printing.
+        const SUMMARY_PROC_COLORS = {
+            'pc-exo':   ['#fee2e2', '#b91c1c', '#ef4444'], 'pc-inst': ['#fef9c3', '#854d0e', '#eab308'],
+            'pc-obt':   ['#ffedd5', '#c2410c', '#f97316'], 'pc-fill': ['#dcfce7', '#15803d', '#22c55e'],
+            'pc-sp':    ['#fce7f3', '#be185d', '#ec4899'], 'pc-impl': ['#ede9fe', '#6d28d9', '#8b5cf6'],
+            'pc-cb':    ['#ccfbf1', '#0f766e', '#14b8a6'], 'pc-ortho': ['#e0f2fe', '#0369a1', '#0ea5e9'],
+            'pc-rx':    ['#f1f5f9', '#334155', '#64748b'], 'pc-pulp': ['#fef3c7', '#92400e', '#b45309'],
+            'pc-lut':   ['#fae8ff', '#a21caf', '#d946ef'], 'pc-other': ['#e0e7ff', '#4338ca', '#6366f1']
+        };
+
         window.openPatientSummary = function() {
             const p = window.allPatients.find(x => x.id === window.currentDetailPatientId);
             if (!p) return;
 
             const entries = [...(p.caseHistory || [])].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-            let totalPaid = 0;
+            const money = (n) => Number(n || 0).toLocaleString();
+            const fmtDate = (iso, opts) => {
+                const d = new Date((iso || '') + 'T00:00:00');
+                return isNaN(d) ? escapeHtml(iso || '—') : d.toLocaleDateString('en-GB', opts || { day: 'numeric', month: 'short', year: 'numeric' });
+            };
+            const chip = (pr) => `<span class="chip ${procClass(pr)}">${escapeHtml(pr)}</span>`;
+            const toothPill = (t) => `<span class="tooth">${escapeHtml(t)}</span>`;
+
+            // Procedures → teeth for one visit (falls back to all teeth when not linked).
+            const groupsOf = (e) => {
+                const procs = window.entryProcs(e);
+                const linked = procTeethGroups(e);
+                if (linked) return linked;
+                if (!procs.length) return (e.teeth && e.teeth.length) ? [{ pr: '', teeth: e.teeth }] : [];
+                return procs.map((pr, i) => ({ pr, teeth: i === 0 ? (e.teeth || []) : [] }));
+            };
+
+            // Notes: the app stores auto-generated codes (materials, canal WL/files) as the first
+            // paragraph after an invisible marker — show that as a highlighted code line.
+            const splitNotes = (raw) => {
+                const text = String(raw || '');
+                if (!text.startsWith(AUTOCODE_MARKER)) return { code: '', free: text.trim() };
+                const parts = text.slice(AUTOCODE_MARKER.length).split('\n\n');
+                return { code: parts[0].trim(), free: parts.slice(1).join('\n\n').trim() };
+            };
+
+            // ---- Totals ----
+            const totalPaid = entries.reduce((s, e) => s + Number(e.paid || 0), 0);
+            const visitDays = new Set(entries.map(e => e.date).filter(Boolean)).size;
+            const lastEntry = entries[entries.length - 1];
+            const lastRemaining = lastEntry ? Number(lastEntry.remaining || 0) : 0;
+            const debt = patientDebt(p);
+            const firstDate = entries.length ? entries[0].date : '';
+            const lastDate = lastEntry ? lastEntry.date : '';
+
+            // ---- Procedure counts ----
+            const procCounts = {};
+            entries.forEach(e => window.entryProcs(e).forEach(pr => { procCounts[pr] = (procCounts[pr] || 0) + 1; }));
+            const procSummary = Object.entries(procCounts).sort((a, b) => b[1] - a[1])
+                .map(([pr, n]) => `<span class="chip ${procClass(pr)}">${escapeHtml(pr)} <b>×${n}</b></span>`).join('');
+
+            // ---- Teeth chart: every treated tooth, coloured by its most recent procedure ----
+            const toothHistory = {}; // tooth → [{pr, date}]
+            entries.forEach(e => groupsOf(e).forEach(({ pr, teeth }) => teeth.forEach(t => {
+                (toothHistory[t] ||= []).push({ pr: pr || 'Other', date: e.date || '' });
+            })));
+            const toothCell = (id, label) => {
+                const hist = toothHistory[id];
+                if (!hist) return `<div class="tc">${label}</div>`;
+                const latest = hist[hist.length - 1].pr;
+                const [bg, fg, dot] = SUMMARY_PROC_COLORS[procClass(latest)];
+                const uniq = [...new Set(hist.map(h => h.pr))];
+                const dots = uniq.slice(-3).map(pr => `<i style="background:${SUMMARY_PROC_COLORS[procClass(pr)][2]}"></i>`).join('');
+                const title = hist.map(h => `${h.date} ${h.pr}`).join('\n');
+                return `<div class="tc on" style="background:${bg};color:${fg};border-color:${dot}" title="${escapeHtml(title)}">${label}<span class="dots">${dots}</span></div>`;
+            };
+            const quad = (q, labels, reverse) => {
+                const list = reverse ? [...labels].reverse() : labels;
+                return `<div class="quad q-${q}">${list.map(l => toothCell(q + l, l)).join('')}</div>`;
+            };
+            const chartFor = (labels) => `
+                <div class="chart">
+                    <div class="row">${quad('UR', labels, false)}${quad('UL', labels, true)}</div>
+                    <div class="row">${quad('LR', labels, false)}${quad('LL', labels, true)}</div>
+                </div>`;
+            const permanent = ['8', '7', '6', '5', '4', '3', '2', '1'];
+            const deciduous = ['E', 'D', 'C', 'B', 'A'];
+            const anyDeciduous = Object.keys(toothHistory).some(t => /[A-E]$/.test(t));
+            const treatedCount = Object.keys(toothHistory).length;
+
+            // ---- Visit rows, with a year divider when the year changes ----
+            let lastYear = '';
             const rows = entries.map(e => {
-                totalPaid += Number(e.paid || 0);
-                const treatment = window.entryTreatmentText(e) || '—';
-                return `<tr>
-                    <td>${escapeHtml(e.date || '')}</td>
-                    <td>${escapeHtml(treatment)}</td>
-                    <td>${escapeHtml(e.notes || '')}</td>
-                    <td class="paid">${Number(e.paid || 0).toLocaleString()}</td>
-                    <td class="remaining">${e.remaining > 0 ? Number(e.remaining).toLocaleString() : '—'}</td>
+                const year = (e.date || '').slice(0, 4);
+                const divider = year && year !== lastYear && entries.some(x => (x.date || '').slice(0, 4) !== year)
+                    ? `<tr class="year"><td colspan="5">${escapeHtml(year)}</td></tr>` : '';
+                lastYear = year || lastYear;
+                const groups = groupsOf(e);
+                const first = window.entryProcs(e)[0];
+                const accent = first ? SUMMARY_PROC_COLORS[procClass(first)][2] : '#cbd5e1';
+                const treatment = groups.length
+                    ? groups.map(({ pr, teeth }) => `<div class="grp">${pr ? chip(pr) : ''}${teeth.map(toothPill).join('')}</div>`).join('')
+                    : '<span class="muted">—</span>';
+                const { code, free } = splitNotes(e.notes);
+                const notes = (code ? `<div class="code">${colorizeFiles(escapeHtml(code)).replace(/\n/g, '<br>')}</div>` : '') +
+                    (free ? `<div class="free" dir="auto">${escapeHtml(free).replace(/\n/g, '<br>')}</div>` : '') ||
+                    '<span class="muted">—</span>';
+                const remaining = Number(e.remaining || 0);
+                const entryDebt = Number(e.debt || 0);
+                return `${divider}<tr style="--accent:${accent}">
+                    <td class="date"><b>${fmtDate(e.date, { day: '2-digit' })}</b><span>${fmtDate(e.date, { month: 'short' })}</span></td>
+                    <td>${treatment}</td>
+                    <td>${notes}</td>
+                    <td class="num" data-label="Paid"><span class="amt paid">${money(e.paid)}</span></td>
+                    <td class="num" data-label="Remaining">${remaining > 0 ? `<span class="amt rem">${money(remaining)}</span>` : '<span class="muted">—</span>'}${entryDebt > 0 ? `<span class="amt debt">Debt ${money(entryDebt)}</span>` : ''}</td>
                 </tr>`;
             }).join('');
+
+            const legend = Object.keys(procCounts).map(pr => {
+                const c = SUMMARY_PROC_COLORS[procClass(pr)][2];
+                return `<span class="lg"><i style="background:${c}"></i>${escapeHtml(pr)}</span>`;
+            }).join('');
+
+            const chipCss = Object.entries(SUMMARY_PROC_COLORS)
+                .map(([cls, [bg, fg, dot]]) => `.${cls}{background:${bg};color:${fg};--dot:${dot}}`).join('\n');
+            const printedOn = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
             const html = `<!DOCTYPE html>
 <html lang="en" dir="ltr">
@@ -2945,41 +3051,142 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${escapeHtml(p.name)} — Patient Summary</title>
 <style>
-  body { font-family: Georgia, 'Times New Roman', serif; background:#f4f1ea; color:#2b2b2b; margin:0; padding:24px; }
-  .card { max-width: 800px; margin: 0 auto; background:#fffdf8; border: 2px solid #3a3226; border-radius: 6px; padding: 32px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
-  .clinic-name { text-align:center; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#8a7a5c; margin: 0 0 6px; }
-  h1 { text-align:center; font-size:22px; margin: 0 0 20px; border-bottom: 2px solid #3a3226; padding-bottom:16px; }
-  .info-row { display:flex; justify-content:space-between; font-size:14px; padding: 6px 0; border-bottom: 1px dashed #ccc; }
-  .info-label { font-weight:bold; color:#5c5142; }
-  table { width:100%; border-collapse: collapse; margin-top: 20px; font-size: 13px; }
-  th { text-align:left; border-bottom: 2px solid #3a3226; padding: 8px 6px; font-size: 11px; text-transform:uppercase; letter-spacing:0.5px; color:#5c5142; }
-  td { padding: 10px 6px; border-bottom: 1px solid #ddd; vertical-align:top; }
-  tr:nth-child(even) { background: #f7f3ea; }
-  .paid { color:#1f7a3d; font-weight:bold; white-space:nowrap; }
-  .remaining { color:#b3261e; font-weight:bold; white-space:nowrap; }
-  tfoot td { font-weight:bold; border-top: 2px solid #3a3226; border-bottom:none; padding-top: 12px; }
-  .totals-label { text-align:right; }
-  .print-btn { display:block; margin: 24px auto 0; padding: 10px 28px; background:#3a3226; color:#fff; border:none; border-radius:6px; font-size:14px; cursor:pointer; font-family: inherit; }
-  .print-btn:hover { background:#2b2419; }
-  @media print { .print-btn { display:none; } body { background:#fff; padding:0; } .card { box-shadow:none; border:none; } }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Tahoma, sans-serif; background:#eef2f7; color:#1e293b; margin:0; padding:24px; font-size:13px; }
+  .sheet { max-width: 900px; margin: 0 auto; background:#fff; border-radius: 14px; overflow:hidden; box-shadow: 0 8px 30px rgba(15,23,42,.12); }
+  header { background: linear-gradient(120deg,#1e3a8a,#2563eb); color:#fff; padding: 18px 26px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  header .clinic { font-size:11px; letter-spacing:2px; text-transform:uppercase; opacity:.85; margin:0; }
+  header h1 { margin:2px 0 0; font-size:20px; }
+  header .printed { font-size:11px; opacity:.85; text-align:right; }
+  .body { padding: 20px 26px 26px; }
+  .patient { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:10px; padding-bottom:14px; border-bottom:2px solid #e2e8f0; }
+  .patient .name { font-size:22px; font-weight:800; margin:0; }
+  .meta { display:flex; flex-wrap:wrap; gap:6px; }
+  .meta span { background:#f1f5f9; border:1px solid #e2e8f0; border-radius:8px; padding:3px 9px; font-size:12px; }
+  .meta b { color:#64748b; font-weight:600; margin-right:4px; }
+  .stats { display:grid; grid-template-columns: repeat(4,1fr); gap:10px; margin:16px 0; }
+  .stat { border-radius:12px; padding:10px 12px; border:1px solid; }
+  .stat .v { font-size:20px; font-weight:800; line-height:1.1; }
+  .stat .l { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; margin-top:3px; }
+  .s-visits { background:#eff6ff; border-color:#bfdbfe; color:#1e40af; }
+  .s-paid { background:#f0fdf4; border-color:#bbf7d0; color:#15803d; }
+  .s-rem { background:#fef2f2; border-color:#fecaca; color:#b91c1c; }
+  .s-debt { background:#fff1f2; border-color:#fecdd3; color:#be123c; }
+  .s-ok { background:#f8fafc; border-color:#e2e8f0; color:#64748b; }
+  .overview { display:grid; grid-template-columns: minmax(0,1fr) auto; gap:14px; margin-bottom:18px; }
+  .box.teeth { overflow-x:auto; }
+  .box { border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; }
+  .box h2 { font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#64748b; margin:0 0 8px; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chip { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:800; padding:2px 8px; border-radius:6px; white-space:nowrap; }
+  .chip::before { content:''; width:7px; height:7px; border-radius:50%; background:var(--dot); }
+  .chip b { opacity:.7; }
+  ${chipCss}
+  .chart { display:flex; flex-direction:column; gap:0; }
+  .chart .row { display:flex; justify-content:center; }
+  .chart .row:first-child { border-bottom:2px solid #94a3b8; padding-bottom:4px; margin-bottom:4px; }
+  .quad { display:flex; gap:3px; padding:0 6px; }
+  .q-UR, .q-LR { border-right:2px solid #94a3b8; }
+  .tc { width:26px; height:30px; border:1.5px solid #e2e8f0; border-radius:6px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#cbd5e1; position:relative; }
+  .tc.on { font-weight:900; border-width:2px; }
+  .tc .dots { display:flex; gap:1px; height:5px; }
+  .tc .dots i { width:5px; height:5px; border-radius:50%; display:block; }
+  .chart-label { text-align:center; font-size:10px; color:#94a3b8; font-weight:700; margin:6px 0 2px; text-transform:uppercase; letter-spacing:1px; }
+  .legend { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; font-size:11px; color:#475569; justify-content:center; }
+  .lg { display:inline-flex; align-items:center; gap:4px; }
+  .lg i { width:9px; height:9px; border-radius:3px; display:inline-block; }
+  table { width:100%; border-collapse:separate; border-spacing:0 6px; }
+  th { text-align:left; padding: 0 8px 2px; font-size:10px; text-transform:uppercase; letter-spacing:.8px; color:#64748b; }
+  th.num, td.num { text-align:right; }
+  td { padding:9px 8px; vertical-align:top; background:#f8fafc; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; }
+  td:first-child { border-left:5px solid var(--accent); border-radius:10px 0 0 10px; }
+  td:last-child { border-right:1px solid #e2e8f0; border-radius:0 10px 10px 0; }
+  tr { page-break-inside: avoid; }
+  tr.year td { background:none; border:none; padding:8px 4px 0; font-weight:800; color:#1e40af; font-size:12px; letter-spacing:1px; }
+  .date { width:56px; text-align:center; white-space:nowrap; }
+  .date b { display:block; font-size:18px; line-height:1; }
+  .date span { font-size:10px; font-weight:700; text-transform:uppercase; color:#2563eb; }
+  .grp { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-bottom:4px; }
+  .grp:last-child { margin-bottom:0; }
+  .tooth { font-size:11px; font-weight:800; background:#fff; border:1px solid #cbd5e1; color:#334155; padding:1px 6px; border-radius:5px; }
+  .code { display:inline-block; font-family: Consolas, 'Courier New', monospace; font-size:12px; font-weight:700; background:#eef2ff; color:#3730a3; border:1px solid #c7d2fe; padding:2px 7px; border-radius:6px; margin-bottom:4px; }
+  .free { color:#334155; line-height:1.45; }
+  .muted { color:#cbd5e1; }
+  .amt { display:inline-block; font-weight:800; padding:2px 8px; border-radius:6px; white-space:nowrap; }
+  .amt.paid { background:#dcfce7; color:#15803d; }
+  .amt.rem { background:#fee2e2; color:#b91c1c; }
+  .amt.debt { background:#ffe4e6; color:#be123c; margin-top:4px; font-size:11px; }
+  .file-tag { display:inline-block; font-weight:900; font-size:.9em; padding:0 .35em; border-radius:.3rem; border:1px solid transparent; }
+  .file-S1 { background:#7c3aed; color:#fff; } .file-S2 { background:#fff; color:#0f172a; border-color:#94a3b8; }
+  .file-F1 { background:#facc15; color:#422006; } .file-F2 { background:#dc2626; color:#fff; } .file-F3 { background:#2563eb; color:#fff; }
+  .file-F4 { background:#0f172a; color:#fff; } .file-F5 { background:#facc15; color:#422006; box-shadow: inset 0 0 0 2px #a16207; }
+  tfoot td { background:#1e293b; color:#fff; border:none; font-weight:800; }
+  tfoot td:first-child { border-left:5px solid #1e293b; }
+  .empty { text-align:center; color:#94a3b8; padding:24px; }
+  .actions { text-align:center; margin-top:18px; }
+  .print-btn { padding:10px 28px; background:#1e3a8a; color:#fff; border:none; border-radius:10px; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; }
+  .print-btn:hover { background:#1e40af; }
+  @media (max-width: 700px) {
+    .overview { grid-template-columns:1fr; } .stats { grid-template-columns: repeat(2,1fr); } body { padding:8px; } .body { padding:14px; }
+    .tc { width:17px; height:24px; font-size:9px; border-radius:4px; } .tc.on { border-width:1.5px; } .tc .dots i { width:4px; height:4px; } .quad { gap:1px; padding:0 2px; }
+    /* Visits become stacked cards */
+    thead { display:none; }
+    table, tbody, tfoot { display:block; } table { border-spacing:0; }
+    tr { display:grid; grid-template-columns: 50px 1fr; column-gap:8px; row-gap:6px; background:#f8fafc; border:1px solid #e2e8f0; border-left:5px solid var(--accent); border-radius:10px; padding:10px; margin-bottom:8px; }
+    td, td:first-child, td:last-child { display:block; padding:0; background:none; border:none; border-radius:0; }
+    td.date { grid-row: span 4; text-align:left; }
+    td.num { text-align:left; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+    td.num::before { content: attr(data-label); font-size:10px; font-weight:700; text-transform:uppercase; color:#64748b; min-width:72px; }
+    tr.year { display:block; background:none; border:none; padding:4px 2px 0; margin:0; }
+    tr.year td { padding:0; }
+    tfoot tr { background:#1e293b; border-left-color:#1e293b; color:#fff; grid-template-columns: 1fr auto auto; }
+    tfoot td { color:#fff; } tfoot td.num::before { display:none; }
+  }
+  @page { size: A4; margin: 12mm; }
+  @media print { body { background:#fff; padding:0; } .sheet { box-shadow:none; border-radius:0; } .actions { display:none; } tfoot { display: table-row-group; } .tc { width:22px; height:27px; font-size:10px; } .quad { gap:2px; padding:0 4px; } .box.teeth { overflow:visible; } }
 </style>
 </head>
 <body>
-  <div class="card">
-    <p class="clinic-name">Dr. Ferid Dental Clinic</p>
-    <h1>Patient History Sheet</h1>
-    <div class="info-row"><span class="info-label">Name</span><span>${escapeHtml(p.name || '')}</span></div>
-    <div class="info-row"><span class="info-label">Patient ID</span><span>${escapeHtml(p.patientId || '—')}</span></div>
-    <div class="info-row"><span class="info-label">Phone</span><span>${escapeHtml(p.phone || '—')}</span></div>
-    <div class="info-row"><span class="info-label">Total Visits</span><span>${entries.length}</span></div>
+  <div class="sheet">
+    <header>
+      <div><p class="clinic">Dr. Ferid Dental Clinic</p><h1>Patient History Sheet</h1></div>
+      <div class="printed">Printed<br><b>${escapeHtml(printedOn)}</b></div>
+    </header>
+    <div class="body">
+      <div class="patient">
+        <p class="name" dir="auto">${escapeHtml(p.name || '')}</p>
+        <div class="meta">
+          <span><b>ID</b>${escapeHtml(p.patientId || '—')}</span>
+          <span dir="ltr"><b>Phone</b>${escapeHtml(p.phone || '—')}</span>
+          ${firstDate ? `<span><b>First visit</b>${fmtDate(firstDate)}</span>` : ''}
+          ${lastDate ? `<span><b>Last visit</b>${fmtDate(lastDate)}</span>` : ''}
+        </div>
+      </div>
 
-    <table>
-      <thead><tr><th>Date</th><th>Treatment</th><th>Notes</th><th>Paid</th><th>Remaining</th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:#999;">No case history yet.</td></tr>'}</tbody>
-      ${entries.length ? `<tfoot><tr><td colspan="3" class="totals-label">Total Paid</td><td class="paid">${totalPaid.toLocaleString()}</td><td></td></tr></tfoot>` : ''}
-    </table>
+      <div class="stats">
+        <div class="stat s-visits"><div class="v">${visitDays}</div><div class="l">${visitDays === 1 ? 'Visit' : 'Visits'} · ${treatedCount} ${treatedCount === 1 ? 'tooth' : 'teeth'}</div></div>
+        <div class="stat s-paid"><div class="v">${money(totalPaid)}</div><div class="l">Total paid</div></div>
+        <div class="stat ${lastRemaining > 0 ? 's-rem' : 's-ok'}"><div class="v">${lastRemaining > 0 ? money(lastRemaining) : '—'}</div><div class="l">Remaining (last visit)</div></div>
+        <div class="stat ${debt > 0 ? 's-debt' : 's-ok'}"><div class="v">${debt > 0 ? money(debt) : '—'}</div><div class="l">Debt</div></div>
+      </div>
 
-    <button class="print-btn" onclick="window.print()">Print This Sheet</button>
+      ${entries.length ? `<div class="overview">
+        <div class="box"><h2>Treatments</h2><div class="chips">${procSummary || '<span class="muted">—</span>'}</div></div>
+        <div class="box teeth"><h2>Teeth treated</h2>
+          ${chartFor(permanent)}
+          ${anyDeciduous ? `<p class="chart-label">Deciduous</p>${chartFor(deciduous)}` : ''}
+          ${legend ? `<div class="legend">${legend}</div>` : ''}
+        </div>
+      </div>` : ''}
+
+      <table>
+        <thead><tr><th>Date</th><th>Treatment &amp; teeth</th><th>Notes</th><th class="num">Paid</th><th class="num">Remaining</th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="5" class="empty">No case history yet.</td></tr>'}</tbody>
+        ${entries.length ? `<tfoot><tr><td colspan="3" style="text-align:right">Total paid</td><td class="num">${money(totalPaid)}</td><td class="num">${lastRemaining > 0 ? money(lastRemaining) : ''}</td></tr></tfoot>` : ''}
+      </table>
+
+      <div class="actions"><button class="print-btn" onclick="window.print()">Print This Sheet</button></div>
+    </div>
   </div>
 </body>
 </html>`;
