@@ -97,6 +97,8 @@
         .pc-cb    { --pc-dot: #14b8a6; background: #ccfbf1 !important; color: #0f766e !important; }
         .pc-ortho { --pc-dot: #0ea5e9; background: #e0f2fe !important; color: #0369a1 !important; }
         .pc-rx    { --pc-dot: #64748b; background: #f1f5f9 !important; color: #334155 !important; }
+        .pc-pulp  { --pc-dot: #b45309; background: #fef3c7 !important; color: #92400e !important; }
+        .pc-lut   { --pc-dot: #d946ef; background: #fae8ff !important; color: #a21caf !important; }
         .pc-other { --pc-dot: #6366f1; background: #e0e7ff !important; color: #4338ca !important; }
         html.dark .pc-exo   { background: #450a0a !important; color: #fca5a5 !important; }
         html.dark .pc-inst  { background: #422006 !important; color: #fde047 !important; }
@@ -107,6 +109,8 @@
         html.dark .pc-cb    { background: #042f2e !important; color: #5eead4 !important; }
         html.dark .pc-ortho { background: #082f49 !important; color: #7dd3fc !important; }
         html.dark .pc-rx    { background: #334155 !important; color: #e2e8f0 !important; }
+        html.dark .pc-pulp  { background: #451a03 !important; color: #fcd34d !important; }
+        html.dark .pc-lut   { background: #4a044e !important; color: #f0abfc !important; }
         html.dark .pc-other { background: #1e1b4b !important; color: #a5b4fc !important; }
         .tl-accent { border-left: 4px solid var(--pc-dot, #cbd5e1) !important; }
         .proc-bar { height: 10px; border-radius: 0 4px 4px 0; background: var(--pc-dot); min-width: 4px; }
@@ -522,18 +526,23 @@
 
                 <div>
                     <label class="text-xs font-black text-slate-500 mb-1.5 block uppercase tracking-wide">Procedure</label>
-                    <select id="new-entry-procedure" onchange="window.onProcedureChange()" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:outline-none focus:border-clinic bg-white font-bold text-slate-800 shadow-sm">
+                    <div class="proc-row rounded-xl">
+                    <select id="new-entry-procedure" onchange="window.onProcedureChange(this)" onfocus="window.setActiveProcSelect(this)" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:outline-none focus:border-clinic bg-white font-bold text-slate-800 shadow-sm">
                         <option value="">-- Select procedure --</option>
                         <option value="Exo">Exo (Extraction)</option>
                         <option value="Filling">Filling</option>
                         <option value="Instrumentation">Instrumentation (Endo)</option>
                         <option value="Obturation">Obturation (Endo)</option>
+                        <option value="Pulpotomy">Pulpotomy</option>
                         <option value="S+P">S+P (Scaling &amp; Polishing)</option>
                         <option value="Implants">Implants</option>
                         <option value="Crown & Bridge">Crown &amp; Bridge</option>
+                        <option value="Luting">Luting (Cementation)</option>
                         <option value="Rx">Rx (Prescription)</option>
                         <option value="Orthodontics">Orthodontics</option>
                     </select>
+                    <button type="button" class="proc-teeth-btn hidden" onclick="window.setActiveProcSelect(document.getElementById('new-entry-procedure'))"></button>
+                    </div>
                     <div id="extra-procedures" class="space-y-2 mt-2"></div>
                     <button type="button" id="add-procedure-btn" onclick="window.addProcedureRow()" class="mt-2 w-full border-2 border-dashed border-slate-300 rounded-xl py-2.5 text-slate-500 font-bold text-sm hover:border-clinic hover:text-clinic transition-colors flex items-center justify-center gap-2"><i class="fa-solid fa-plus"></i> Add another procedure</button>
                 </div>
@@ -545,6 +554,7 @@
 
                 <div class="space-y-4">
                     <div>
+                        <div id="teeth-target" class="hidden mb-2 px-3 py-2 rounded-xl border-2 border-dashed border-slate-300 text-xs font-bold text-slate-600 flex items-center gap-2 flex-wrap"></div>
                         <label class="text-xs font-black text-slate-500 mb-2 block uppercase tracking-wide">Permanent Teeth</label>
                         <div class="bg-white border-2 border-slate-200 rounded-xl overflow-hidden shadow-sm">
                             <div class="grid grid-cols-2 divide-x divide-slate-200 border-b border-slate-200 bg-slate-50">
@@ -1027,11 +1037,12 @@
         // Procedure → colour class. Fixed mapping so a procedure is always the same colour.
         const PROC_CLASS = {
             'Exo': 'pc-exo', 'Instrumentation': 'pc-inst', 'Obturation': 'pc-obt', 'Filling': 'pc-fill',
-            'S+P': 'pc-sp', 'Implants': 'pc-impl', 'Crown & Bridge': 'pc-cb', 'Orthodontics': 'pc-ortho', 'Rx': 'pc-rx'
+            'S+P': 'pc-sp', 'Implants': 'pc-impl', 'Crown & Bridge': 'pc-cb', 'Orthodontics': 'pc-ortho', 'Rx': 'pc-rx',
+            'Pulpotomy': 'pc-pulp', 'Luting': 'pc-lut'
         };
         const PROC_DOT = {
             'pc-exo': '#ef4444', 'pc-inst': '#eab308', 'pc-obt': '#f97316', 'pc-fill': '#22c55e', 'pc-sp': '#ec4899',
-            'pc-impl': '#8b5cf6', 'pc-cb': '#14b8a6', 'pc-ortho': '#0ea5e9', 'pc-rx': '#64748b', 'pc-other': '#6366f1'
+            'pc-impl': '#8b5cf6', 'pc-cb': '#14b8a6', 'pc-ortho': '#0ea5e9', 'pc-rx': '#64748b', 'pc-pulp': '#b45309', 'pc-lut': '#d946ef', 'pc-other': '#6366f1'
         };
         const procClass = (name) => PROC_CLASS[name] || 'pc-other';
         const procDot = (name) => PROC_DOT[procClass(name)];
@@ -1459,7 +1470,7 @@
                 </div>
                 <div class="tl-accent flex-grow min-w-0 flex gap-3 border border-slate-200 rounded-xl p-4 bg-slate-50" style="--pc-dot:${window.entryProcs(entry).length ? procDot(window.entryProcs(entry)[0]) : '#cbd5e1'}">
                     <div class="flex-grow min-w-0">
-                        ${window.entryProcs(entry).length || (entry.teeth && entry.teeth.length) ? `<div class="flex flex-wrap items-center gap-1.5 mb-1.5">${window.entryProcs(entry).map(pr => procChip(pr)).join('')}${entry.teeth && entry.teeth.length ? `<span class="text-xs font-bold text-slate-500"><i class="fa-solid fa-tooth text-[10px]"></i> ${entry.teeth.map(t => escapeHtml(t)).join(', ')}</span>` : ''}</div>` : ''}
+                        ${window.entryProcs(entry).length || (entry.teeth && entry.teeth.length) ? `<div class="flex flex-wrap items-center gap-1.5 mb-1.5">${window.entryProcTeethHtml(entry, '<i class="fa-solid fa-tooth text-[10px]"></i> ')}</div>` : ''}
                         <p class="text-slate-700 text-sm whitespace-pre-wrap break-words leading-relaxed">${colorizeFiles(escapeHtml(entry.notes || ''))}</p>
                         <div class="flex gap-2 mt-3">
                             <span class="bg-green-100 text-green-700 font-black text-xs px-2.5 py-1 rounded-lg"><i class="fa-solid fa-check"></i> Paid ${Number(entry.paid || 0).toLocaleString()}</span>
@@ -1542,21 +1553,9 @@
         };
 
         window.toggleTooth = function(id) {
-            const btns = document.querySelectorAll(`.tooth-btn[data-tooth="${id}"]`);
-            if (window.selectedTeeth.has(id)) {
-                window.selectedTeeth.delete(id);
-                btns.forEach(btn => {
-                    btn.classList.remove('bg-clinic', 'border-clinic', 'text-white');
-                    btn.classList.add('bg-white', 'border-slate-200', 'text-slate-700');
-                });
-            } else {
-                window.selectedTeeth.add(id);
-                btns.forEach(btn => {
-                    btn.classList.add('bg-clinic', 'border-clinic', 'text-white');
-                    btn.classList.remove('bg-white', 'border-slate-200', 'text-slate-700');
-                });
-            }
-            window.renderCanalDetails();
+            const set = teethOfSelect(activeProcSelect());
+            if (set.has(id)) set.delete(id); else set.add(id);
+            refreshTeethUI();
         };
 
         // Standard canal counts by tooth type — a practical starting template, not a diagnostic
@@ -1585,11 +1584,7 @@
 
         function sortedSelectedTeeth() {
             const quadrantOrder = { UR: 0, UL: 1, LR: 2, LL: 3 };
-            return Array.from(window.selectedTeeth).sort((a, b) => {
-                const qa = a.slice(0, 2), qb = b.slice(0, 2);
-                if (qa !== qb) return quadrantOrder[qa] - quadrantOrder[qb];
-                return parseInt(a.slice(2), 10) - parseInt(b.slice(2), 10);
-            });
+            return sortTeeth(Array.from(endoTeeth()));
         }
 
         // MB2 (2nd mesiobuccal, upper) and D2 (2nd distal, lower) aren't always present anatomically
@@ -1632,7 +1627,8 @@
             const list = document.getElementById('canal-details-list');
             const isEndoPhase = procedure === 'Instrumentation' || procedure === 'Obturation';
 
-            if (!isEndoPhase || window.selectedTeeth.size === 0) {
+            const canalTeeth = endoTeeth();
+            if (!isEndoPhase || canalTeeth.size === 0) {
                 section.classList.add('hidden');
                 return;
             }
@@ -1644,7 +1640,7 @@
             const selectedSorted = sortedSelectedTeeth();
 
             list.querySelectorAll('[data-canal-tooth]').forEach(card => {
-                if (!window.selectedTeeth.has(card.getAttribute('data-canal-tooth'))) card.remove();
+                if (!canalTeeth.has(card.getAttribute('data-canal-tooth'))) card.remove();
             });
 
             selectedSorted.forEach(toothId => {
@@ -1760,6 +1756,152 @@
             paintAllFileSelects();
         }
 
+        // ===== Teeth per procedure =====
+        // Each procedure row has its own set of teeth (e.g. Filling UR6 + Exo LL8 on the same
+        // visit). The chart edits the "active" row's set; teeth already chosen for another
+        // procedure show in that procedure's colour. Saved as `procTeeth` {procedure: [teeth]},
+        // plus `teeth` (all of them) so older views and data keep working.
+        const procTeethMap = new WeakMap();   // <select> → Set of tooth ids
+        let activeSelectEl = null;
+
+        const allProcSelects = () => [document.getElementById('new-entry-procedure'), ...document.querySelectorAll('#extra-procedures select')];
+        function teethOfSelect(sel) {
+            if (!procTeethMap.has(sel)) procTeethMap.set(sel, new Set());
+            return procTeethMap.get(sel);
+        }
+        function activeProcSelect() {
+            const all = allProcSelects();
+            return all.includes(activeSelectEl) ? activeSelectEl : all[0];
+        }
+        // Teeth used for canal details: the Instrumentation/Obturation row's own teeth.
+        function endoTeeth() {
+            const sel = allProcSelects().find(s => ENDO_PROCS.includes(s.value));
+            return sel ? teethOfSelect(sel) : new Set();
+        }
+
+        // UR, UL, LR, LL; then 1–8 (permanent) before A–E (deciduous).
+        function sortTeeth(list) {
+            const q = { UR: 0, UL: 1, LR: 2, LL: 3 };
+            const key = (t) => { const s = t.slice(2); return /^\d+$/.test(s) ? parseInt(s, 10) : 10 + s.charCodeAt(0); };
+            return [...list].sort((a, b) => (q[a.slice(0, 2)] - q[b.slice(0, 2)]) || (key(a) - key(b)));
+        }
+
+        function paintToothChart() {
+            const act = activeProcSelect();
+            const actSet = teethOfSelect(act);
+            const actColor = act.value ? procDot(act.value) : '#2563eb';
+            const others = new Map();
+            allProcSelects().forEach(s => {
+                if (s === act) return;
+                teethOfSelect(s).forEach(t => { if (!others.has(t)) others.set(t, s.value ? procDot(s.value) : '#64748b'); });
+            });
+            document.querySelectorAll('.tooth-btn').forEach(btn => {
+                const id = btn.getAttribute('data-tooth');
+                btn.classList.remove('bg-clinic', 'border-clinic', 'text-white');
+                btn.classList.add('bg-white', 'border-slate-200', 'text-slate-700');
+                ['background-color', 'border-color', 'color', 'box-shadow'].forEach(prop => btn.style.removeProperty(prop));
+                if (actSet.has(id)) {
+                    btn.style.setProperty('background-color', actColor, 'important');
+                    btn.style.setProperty('border-color', actColor, 'important');
+                    btn.style.setProperty('color', '#fff', 'important');
+                } else if (others.has(id)) {
+                    const c = others.get(id);
+                    btn.style.setProperty('border-color', c, 'important');
+                    btn.style.setProperty('color', c, 'important');
+                    btn.style.setProperty('box-shadow', `inset 0 -3px 0 ${c}`, 'important');
+                }
+            });
+        }
+
+        // Each row shows its teeth; the active row is outlined. Only shown with 2+ procedures.
+        function paintProcRows() {
+            const sels = allProcSelects();
+            const multiple = sels.length > 1;
+            const act = activeProcSelect();
+            sels.forEach((s, i) => {
+                const row = s.closest('.proc-row');
+                const btn = row && row.querySelector('.proc-teeth-btn');
+                if (!row || !btn) return;
+                const isActive = multiple && s === act;
+                const color = s.value ? procDot(s.value) : '#2563eb';
+                row.style.boxShadow = isActive ? `0 0 0 3px ${color}` : '';
+                row.style.padding = multiple ? '4px' : '';
+                btn.classList.toggle('hidden', !multiple);
+                const teeth = sortTeeth(Array.from(teethOfSelect(s)));
+                btn.className = 'proc-teeth-btn w-full text-left mt-1 px-2 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 ' +
+                    (isActive ? 'text-slate-800' : 'text-slate-500 hover:text-clinic') + (multiple ? '' : ' hidden');
+                btn.innerHTML = `<i class="fa-solid fa-tooth text-[10px]" style="color:${color}"></i> ` +
+                    (teeth.length ? escapeHtml(teeth.join(', ')) : (isActive ? 'Tap teeth in the chart below' : 'No teeth — tap to choose')) +
+                    (isActive ? ' <span class="ml-auto text-[10px] font-black uppercase" style="color:' + color + '">Selecting</span>' : ' <span class="ml-auto text-[10px] font-black uppercase text-clinic">Edit teeth</span>');
+            });
+            const target = document.getElementById('teeth-target');
+            target.classList.toggle('hidden', !multiple);
+            if (multiple) {
+                const idx = sels.indexOf(act);
+                target.innerHTML = '<i class="fa-solid fa-hand-pointer text-clinic"></i> Selecting teeth for: ' +
+                    (act.value ? procChip(act.value) : `<span class="font-black">Procedure ${idx + 1}</span>`) +
+                    '<span class="text-slate-400 font-medium">· tap another procedure above to switch</span>';
+            }
+        }
+
+        function refreshTeethUI() {
+            window.selectedTeeth = new Set(allProcSelects().flatMap(s => Array.from(teethOfSelect(s))));
+            paintToothChart();
+            paintProcRows();
+            window.renderCanalDetails();
+        }
+
+        window.setActiveProcSelect = function(sel) {
+            activeSelectEl = sel;
+            paintToothChart();
+            paintProcRows();
+        };
+
+        // Loads an entry's teeth into the per-procedure sets (call after setFormProcedures).
+        // Older entries saved before procTeeth existed: each procedure gets all of the teeth.
+        function loadFormTeeth(entry) {
+            const sels = allProcSelects();
+            sels.forEach(s => procTeethMap.set(s, new Set()));
+            const teeth = (entry && Array.isArray(entry.teeth)) ? entry.teeth : [];
+            const pt = entry && entry.procTeeth && typeof entry.procTeeth === 'object' ? entry.procTeeth : null;
+            if (pt) {
+                sels.forEach(s => { if (s.value && Array.isArray(pt[s.value])) pt[s.value].forEach(t => teethOfSelect(s).add(t)); });
+                const assigned = new Set(sels.flatMap(s => Array.from(teethOfSelect(s))));
+                teeth.forEach(t => { if (!assigned.has(t)) teethOfSelect(sels[0]).add(t); });
+            } else {
+                const withProc = sels.filter(s => s.value);
+                (withProc.length ? withProc : [sels[0]]).forEach(s => teeth.forEach(t => teethOfSelect(s).add(t)));
+            }
+            activeSelectEl = sels[0];
+            refreshTeethUI();
+        }
+
+        // Display helpers: [{proc, teeth}] when teeth are linked to procedures, else null.
+        function procTeethGroups(e) {
+            const procs = window.entryProcs(e);
+            if (procs.length && e.procTeeth && typeof e.procTeeth === 'object') {
+                return procs.map(pr => ({ pr, teeth: Array.isArray(e.procTeeth[pr]) ? e.procTeeth[pr] : [] }));
+            }
+            if (procs.length === 1) return [{ pr: procs[0], teeth: e.teeth || [] }];
+            return null;
+        }
+        // Inner HTML for the chips row in the timeline / visits list.
+        window.entryProcTeethHtml = function(e, teethPrefix) {
+            const groups = procTeethGroups(e);
+            if (groups) {
+                return groups.map(({ pr, teeth }) => `<span class="inline-flex items-center gap-1">${procChip(pr)}${teeth.length ? `<span class="text-xs font-bold text-slate-500">${teeth.map(t => escapeHtml(t)).join(', ')}</span>` : ''}</span>`).join('<span class="text-slate-300">·</span>');
+            }
+            const chips = window.entryProcs(e).map(pr => procChip(pr)).join('');
+            const teeth = e.teeth && e.teeth.length ? `<span class="text-xs font-bold text-slate-500">${teethPrefix || ''}${e.teeth.map(t => escapeHtml(t)).join(', ')}</span>` : '';
+            return chips + teeth;
+        };
+        // Plain text for the printed summary.
+        window.entryTreatmentText = function(e) {
+            const groups = procTeethGroups(e);
+            if (groups) return groups.map(({ pr, teeth }) => pr + (teeth.length ? ' ' + teeth.join(', ') : '')).join(' · ');
+            return [e.teeth && e.teeth.length ? 'Teeth: ' + e.teeth.join(', ') : '', window.entryProcs(e).join(' + ')].filter(Boolean).join(' · ');
+        };
+
         // ===== Multiple procedures per entry =====
         // The first dropdown is the original #new-entry-procedure; extra ones are added with "+".
         // Saved as `procedures` (all) + `procedure` (the first, so older code/data keep working).
@@ -1789,22 +1931,32 @@
             const container = document.getElementById('extra-procedures');
             if (1 + container.children.length >= MAX_PROCEDURES) return;
             const row = document.createElement('div');
-            row.className = 'flex gap-2';
+            row.className = 'proc-row rounded-xl';
+            const line = document.createElement('div');
+            line.className = 'flex gap-2';
             const select = document.createElement('select');
             select.className = document.getElementById('new-entry-procedure').className;
             select.innerHTML = document.getElementById('new-entry-procedure').innerHTML;
             select.value = value || '';
-            select.addEventListener('change', () => window.onProcedureChange());
+            select.addEventListener('change', () => window.onProcedureChange(select));
+            select.addEventListener('focus', () => window.setActiveProcSelect(select));
+            const teethBtn = document.createElement('button');
+            teethBtn.type = 'button';
+            teethBtn.className = 'proc-teeth-btn hidden';
+            teethBtn.addEventListener('click', () => window.setActiveProcSelect(select));
             const remove = document.createElement('button');
             remove.type = 'button';
             remove.title = 'Remove this procedure';
             remove.className = 'w-12 flex-shrink-0 rounded-xl border-2 border-slate-200 text-slate-400 hover:text-red-500 hover:border-red-300 transition-colors';
             remove.innerHTML = '<i class="fa-solid fa-xmark"></i>';
             remove.addEventListener('click', () => { row.remove(); updateAddProcedureBtn(); window.onProcedureChange(); });
-            row.append(select, remove);
+            line.append(select, remove);
+            row.append(line, teethBtn);
             container.appendChild(row);
             updateAddProcedureBtn();
-            if (!value) select.focus();
+            // A new (empty) procedure becomes the one the chart selects teeth for.
+            if (!value) { activeSelectEl = select; select.focus(); }
+            refreshTeethUI();
         };
 
         function setFormProcedures(procs) {
@@ -1831,9 +1983,10 @@
         }
         window.paintAllFileSelects = paintAllFileSelects;
 
-        window.onProcedureChange = function() {
+        window.onProcedureChange = function(changedSelect) {
+            if (changedSelect) activeSelectEl = changedSelect;
             paintProcedureSelects();
-            window.renderCanalDetails();
+            refreshTeethUI();
             window.renderFillingMaterialsFields();
         };
 
@@ -2046,27 +2199,6 @@
             return notesText.trim();
         }
 
-        // Sets the chart's visual selection directly (used both to clear it for a new entry,
-        // and to pre-select the saved teeth when editing an existing one).
-        function setSelectedTeethVisual(teethArray) {
-            window.selectedTeeth = new Set(teethArray || []);
-            document.querySelectorAll('.tooth-btn').forEach(btn => {
-                const id = btn.getAttribute('data-tooth');
-                if (window.selectedTeeth.has(id)) {
-                    btn.classList.add('bg-clinic', 'border-clinic', 'text-white');
-                    btn.classList.remove('bg-white', 'border-slate-200', 'text-slate-700');
-                } else {
-                    btn.classList.remove('bg-clinic', 'border-clinic', 'text-white');
-                    btn.classList.add('bg-white', 'border-slate-200', 'text-slate-700');
-                }
-            });
-        }
-
-        function resetToothChart() {
-            setSelectedTeethVisual([]);
-        }
-
-
         window.editingEntryId = null;
 
         // Resizes/compresses an image client-side before upload (used by the standalone
@@ -2108,9 +2240,8 @@
             setFormProcedures(existingEntry ? window.entryProcs(existingEntry) : []);
             paintProcedureSelects();
             document.getElementById('filling-materials-section').classList.add('hidden');
-            setSelectedTeethVisual(existingEntry ? existingEntry.teeth : []);
             document.getElementById('canal-details-list').innerHTML = '';
-            window.renderCanalDetails();
+            loadFormTeeth(existingEntry);
             if (existingEntry && existingEntry.canalDetails) populateCanalDetails(existingEntry.canalDetails);
             window.renderFillingMaterialsFields();
             if (existingEntry && existingEntry.fillingMaterials) populateFillingMaterialsFields(existingEntry.fillingMaterials);
@@ -2145,11 +2276,11 @@
             const procedure = procedures[0] || '';
             const endoProc = endoProcOf(procedures);
             const hasFilling = procedures.includes('Filling');
-            const quadrantOrder = { UR: 0, UL: 1, LR: 2, LL: 3 };
-            const teeth = Array.from(window.selectedTeeth).sort((a, b) => {
-                const qa = a.slice(0, 2), qb = b.slice(0, 2);
-                if (qa !== qb) return quadrantOrder[qa] - quadrantOrder[qb];
-                return parseInt(a.slice(2), 10) - parseInt(b.slice(2), 10);
+            const teeth = sortTeeth(Array.from(window.selectedTeeth));
+            const procTeeth = {};
+            allProcSelects().forEach(s => {
+                if (!s.value) return;
+                procTeeth[s.value] = sortTeeth([...new Set([...(procTeeth[s.value] || []), ...teethOfSelect(s)])]);
             });
             const canalDetails = endoProc ? collectCanalDetails() : {};
             const fillingMaterials = hasFilling ? collectFillingMaterials() : {};
@@ -2180,10 +2311,10 @@
                     // Spreading ...e first preserves any older fields (like photos from before this
                     // feature was removed) that aren't explicitly touched here.
                     updatedHistory = (p.caseHistory || []).map(e =>
-                        e.id === window.editingEntryId ? { ...e, date, notes, paid, remaining, debt: entryDebt, teeth, procedure, procedures, canalDetails, fillingMaterials } : e
+                        e.id === window.editingEntryId ? { ...e, date, notes, paid, remaining, debt: entryDebt, teeth, procTeeth, procedure, procedures, canalDetails, fillingMaterials } : e
                     );
                 } else {
-                    updatedHistory = [...(p.caseHistory || []), { id: entryId, date, notes, paid, remaining, debt: entryDebt, teeth, procedure, procedures, canalDetails, fillingMaterials }];
+                    updatedHistory = [...(p.caseHistory || []), { id: entryId, date, notes, paid, remaining, debt: entryDebt, teeth, procTeeth, procedure, procedures, canalDetails, fillingMaterials }];
                 }
 
                 // The entry's Debt box feeds the patient's running debt: add the change since
@@ -2657,8 +2788,7 @@
                         ${entries.map(e => `
                             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
                                 <div class="flex flex-wrap items-center gap-1.5">
-                                    ${window.entryProcs(e).map(pr => procChip(pr)).join(' ')}
-                                    ${e.teeth && e.teeth.length ? `<span class="text-xs font-bold text-slate-500">Teeth: ${e.teeth.map(t => escapeHtml(t)).join(', ')}</span>` : ''}
+                                    ${window.entryProcTeethHtml(e, 'Teeth: ')}
                                 </div>
                                 ${e.notes ? `<p class="text-slate-700 text-sm whitespace-pre-wrap mt-1.5 leading-relaxed">${colorizeFiles(escapeHtml(e.notes))}</p>` : (!window.entryProcs(e).length ? '<p class="text-slate-400 text-sm mt-1">No notes</p>' : '')}
                                 <div class="flex gap-2 mt-2">
@@ -2798,7 +2928,7 @@
             let totalPaid = 0;
             const rows = entries.map(e => {
                 totalPaid += Number(e.paid || 0);
-                const treatment = [e.teeth && e.teeth.length ? 'Teeth: ' + e.teeth.join(', ') : '', window.entryProcs(e).join(' + ')].filter(Boolean).join(' · ') || '—';
+                const treatment = window.entryTreatmentText(e) || '—';
                 return `<tr>
                     <td>${escapeHtml(e.date || '')}</td>
                     <td>${escapeHtml(treatment)}</td>
