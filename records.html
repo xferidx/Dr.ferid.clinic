@@ -94,7 +94,7 @@
         .pc-fill  { --pc-dot: #22c55e; background: #dcfce7 !important; color: #15803d !important; }
         .pc-sp    { --pc-dot: #ec4899; background: #fce7f3 !important; color: #be185d !important; }
         .pc-impl  { --pc-dot: #8b5cf6; background: #ede9fe !important; color: #6d28d9 !important; }
-        .pc-cb    { --pc-dot: #14b8a6; background: #ccfbf1 !important; color: #0f766e !important; }
+        .pc-cb    { --pc-dot: #1e40af; background: #dbeafe !important; color: #1e3a8a !important; }
         .pc-ortho { --pc-dot: #0ea5e9; background: #e0f2fe !important; color: #0369a1 !important; }
         .pc-rx    { --pc-dot: #64748b; background: #f1f5f9 !important; color: #334155 !important; }
         .pc-pulp  { --pc-dot: #b45309; background: #fef3c7 !important; color: #92400e !important; }
@@ -106,7 +106,7 @@
         html.dark .pc-fill  { background: #052e16 !important; color: #86efac !important; }
         html.dark .pc-sp    { background: #500724 !important; color: #f9a8d4 !important; }
         html.dark .pc-impl  { background: #2e1065 !important; color: #c4b5fd !important; }
-        html.dark .pc-cb    { background: #042f2e !important; color: #5eead4 !important; }
+        html.dark .pc-cb    { background: #172554 !important; color: #93c5fd !important; }
         html.dark .pc-ortho { background: #082f49 !important; color: #7dd3fc !important; }
         html.dark .pc-rx    { background: #334155 !important; color: #e2e8f0 !important; }
         html.dark .pc-pulp  { background: #451a03 !important; color: #fcd34d !important; }
@@ -1042,7 +1042,7 @@
         };
         const PROC_DOT = {
             'pc-exo': '#ef4444', 'pc-inst': '#eab308', 'pc-obt': '#f97316', 'pc-fill': '#22c55e', 'pc-sp': '#ec4899',
-            'pc-impl': '#8b5cf6', 'pc-cb': '#14b8a6', 'pc-ortho': '#0ea5e9', 'pc-rx': '#64748b', 'pc-pulp': '#b45309', 'pc-lut': '#d946ef', 'pc-other': '#6366f1'
+            'pc-impl': '#8b5cf6', 'pc-cb': '#1e40af', 'pc-ortho': '#0ea5e9', 'pc-rx': '#64748b', 'pc-pulp': '#b45309', 'pc-lut': '#d946ef', 'pc-other': '#6366f1'
         };
         const procClass = (name) => PROC_CLASS[name] || 'pc-other';
         const procDot = (name) => PROC_DOT[procClass(name)];
@@ -2927,7 +2927,7 @@
             'pc-exo':   ['#fee2e2', '#b91c1c', '#ef4444'], 'pc-inst': ['#fef9c3', '#854d0e', '#eab308'],
             'pc-obt':   ['#ffedd5', '#c2410c', '#f97316'], 'pc-fill': ['#dcfce7', '#15803d', '#22c55e'],
             'pc-sp':    ['#fce7f3', '#be185d', '#ec4899'], 'pc-impl': ['#ede9fe', '#6d28d9', '#8b5cf6'],
-            'pc-cb':    ['#ccfbf1', '#0f766e', '#14b8a6'], 'pc-ortho': ['#e0f2fe', '#0369a1', '#0ea5e9'],
+            'pc-cb':    ['#dbeafe', '#1e3a8a', '#1e40af'], 'pc-ortho': ['#e0f2fe', '#0369a1', '#0ea5e9'],
             'pc-rx':    ['#f1f5f9', '#334155', '#64748b'], 'pc-pulp': ['#fef3c7', '#92400e', '#b45309'],
             'pc-lut':   ['#fae8ff', '#a21caf', '#d946ef'], 'pc-other': ['#e0e7ff', '#4338ca', '#6366f1']
         };
