@@ -986,7 +986,15 @@
                 // onAuthStateChanged handles showing the main section
             } catch (e) {
                 console.error(e);
-                errorEl.textContent = 'Incorrect email or password.';
+                const msgs = {
+                    'auth/too-many-requests': 'Too many attempts — wait a few minutes and try again.',
+                    'auth/network-request-failed': 'No internet connection.',
+                    'auth/invalid-email': 'Email address is not valid.',
+                    'auth/user-disabled': 'This account is disabled in Firebase.',
+                    'auth/operation-not-allowed': 'Email/Password sign-in is turned off in Firebase (Authentication → Sign-in method).',
+                    'auth/unauthorized-domain': 'This website is not an authorized domain in Firebase.',
+                };
+                errorEl.textContent = (msgs[e.code] || 'Incorrect email or password.') + (e.code ? ` (${e.code})` : '');
                 errorEl.classList.remove('hidden');
             }
         };

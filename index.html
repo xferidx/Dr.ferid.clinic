@@ -1337,6 +1337,10 @@
         const AUTH_ERRORS = {
             'auth/too-many-requests': 'محاولات كثيرة. يرجى الانتظار قليلاً ثم المحاولة مجدداً. — Too many attempts, try again later.',
             'auth/network-request-failed': 'لا يوجد اتصال بالإنترنت. — No internet connection.',
+            'auth/invalid-email': 'صيغة البريد غير صحيحة. — Email address is not valid.',
+            'auth/user-disabled': 'هذا الحساب معطّل في Firebase. — This account is disabled in Firebase.',
+            'auth/operation-not-allowed': 'تسجيل الدخول بالبريد وكلمة المرور غير مفعّل في Firebase. — Email/Password sign-in is turned off in Firebase (Authentication → Sign-in method).',
+            'auth/unauthorized-domain': 'هذا الموقع غير مسموح في Firebase. — This website is not an authorized domain in Firebase.',
         };
 
         window.staffLogin = async function(event) {
@@ -1358,7 +1362,7 @@
                 window.openSecretaryModal();
             } catch (e) {
                 console.error(e);
-                showError(AUTH_ERRORS[e.code] || 'البريد أو كلمة المرور غير صحيحة. — Incorrect email or password.');
+                showError((AUTH_ERRORS[e.code] || 'البريد أو كلمة المرور غير صحيحة. — Incorrect email or password.') + (e.code ? ` (${e.code})` : ''));
             } finally {
                 btn.disabled = false;
             }
